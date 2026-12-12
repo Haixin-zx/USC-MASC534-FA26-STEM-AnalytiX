@@ -1,0 +1,64 @@
+{
+  "examples": [
+    {
+      "name": "Atomic-resolution SrTiO3 interface (200 kV Cs-corrected, thin 15 nm)",
+      "microscope": {
+        "e0_kev": 200.0,
+        "cs_mm": 0.005,
+        "cc_mm": 1.2,
+        "delta_e_ev": 0.7,
+        "d_src_nm": 0.05,
+        "alpha_mrad": 22.0,
+        "beta_mrad": 30.0,
+        "beam_current_pa": 50.0,
+        "dwell_time_s": 0.05
+      },
+      "specimen": {
+        "material": "Strontium Titanate (SrTiO3)",
+        "thickness_nm": 15.0,
+        "eels_edge_ev": 456.0,
+        "xray_line": "Ti K-alpha"
+      }
+    },
+    {
+      "name": "Thick Cu foil beam broadening regime (200 kV, 80 nm)",
+      "microscope": {
+        "e0_kev": 200.0,
+        "cs_mm": 0.005,
+        "cc_mm": 1.2,
+        "delta_e_ev": 0.7,
+        "d_src_nm": 0.05,
+        "alpha_mrad": 22.0,
+        "beta_mrad": 30.0,
+        "beam_current_pa": 80.0,
+        "dwell_time_s": 0.10
+      },
+      "specimen": {
+        "material": "Copper (Cu)",
+        "thickness_nm": 80.0,
+        "eels_edge_ev": 931.0,
+        "xray_line": "Cu K-alpha"
+      }
+    },
+    {
+      "name": "Low-voltage 80 kV Si plasmon vs core-loss delocalization",
+      "microscope": {
+        "e0_kev": 80.0,
+        "cs_mm": 0.002,
+        "cc_mm": 1.0,
+        "delta_e_ev": 0.35,
+        "d_src_nm": 0.06,
+        "alpha_mrad": 28.0,
+        "beta_mrad": 35.0,
+        "beam_current_pa": 30.0,
+        "dwell_time_s": 0.02
+      },
+      "specimen": {
+        "material": "Silicon (Si)",
+        "thickness_nm": 25.0,
+        "eels_edge_ev": 99.0,
+        "xray_line": "Si K-alpha"
+      }
+    }
+  ]
+}
