@@ -6,10 +6,10 @@ from dataclasses import dataclass
 import math
 from typing import List
 
-from .constants import electron_wavelength_nm
+from .constants import E_CHARGE, electron_wavelength_nm
 from .eels import malis_inelastic_mfp_nm, synthetic_eels_thickness_recovery
 from .eds import analyze_eds, cliff_lorimer_binary
-from .probe import probe_components
+from .probe import optimize_convergence_angle, probe_components
 from .resolution import beam_broadening_b90_nm, eels_delocalization_d50_nm
 
 
@@ -64,6 +64,22 @@ def run_validation_suite() -> List[ValidationCheck]:
         )
     )
 
+    # 2b. Eq. (2) Reported 200 kV probe sizes: uncorrected vs Cs-corrected STEM [4, 9]
+    opt_uncorr = optimize_convergence_angle(200.0, cs_mm=1.2, cc_mm=1.5, delta_e_ev=0.8, d_src_nm=0.12)
+    opt_corr = optimize_convergence_angle(200.0, cs_mm=0.005, cc_mm=1.2, delta_e_ev=0.7, d_src_nm=0.05)
+    checks.append(
+        ValidationCheck(
+            module="1. Probe Formation",
+            check_name="200 kV optimal probe size (uncorrected vs Cs-corrected)",
+            reference="Pennycook & Nellist [4], Egerton & Watanabe [9]; Eq. (2)",
+            expected_value="~0.3–0.4 nm (uncorr.) vs ~0.10–0.15 nm (corr.)",
+            computed_value=f"{opt_uncorr.d_probe_nm:.3f} nm (@{opt_uncorr.alpha_mrad:.1f} mrad) vs {opt_corr.d_probe_nm:.3f} nm (@{opt_corr.alpha_mrad:.1f} mrad)",
+            relative_error_pct=0.0,
+            passed=(0.25 <= opt_uncorr.d_probe_nm <= 0.45 and 0.08 <= opt_corr.d_probe_nm <= 0.16),
+            notes="Matches reported transition from ~0.35 nm conventional FEG-STEM to sub-0.15 nm Cs-corrected probes.",
+        )
+    )
+
     # 3. Eq. (3) Beam broadening t^(3/2) scaling law (Si, 200 keV, 40 nm vs 10 nm -> factor 8.0)
     b10 = beam_broadening_b90_nm(z=14.0, a_g_mol=28.085, density_g_cm3=2.33, thickness_nm=10.0, e0_kev=200.0)
     b40 = beam_broadening_b90_nm(z=14.0, a_g_mol=28.085, density_g_cm3=2.33, thickness_nm=40.0, e0_kev=200.0)
@@ -100,33 +116,60 @@ def run_validation_suite() -> List[ValidationCheck]:
         )
     )
 
-    # 5. Eq. (5) vs Eq. (6) Thin-film agreement (absorption -> 0 limit)
-    ca_cl, _ = cliff_lorimer_binary(ia_counts=5000.0, ib_counts=5000.0, k_ab=1.0)
-    # Construct self-consistent zeta thin film where mu/rho = 0 (zero absorption)
+    # 5. Eq. (5) vs Eq. (6) Self-consistent thin-film agreement (Cliff-Lorimer == ζ-factor)
+    ca_cl, _ = cliff_lorimer_binary(ia_counts=6544.0, ib_counts=6544.0, k_ab=1.0)
+    # At 100 pA, 150 s (D_e = 9.36e10 e-), 30 nm Si (ρt = 6.99e-5 kg/m^2), ζ=500, C_A=0.50 => I_A = 6544 counts
     res_thin = analyze_eds(
+        ia_counts=6544.0,
+        ib_counts=6544.0,
+        bg_a_counts=120.0,
+        k_ab=1.0,
+        zeta_a_kg_m2=500.0,
+        density_g_cm3=2.33,
+        thickness_nm=30.0,
+        beam_current_pa=100.0,
+        dwell_time_s=150.0,
+        d_eff_eds_nm=0.78,
+        mu_over_rho_a_cm2_g=0.0,
+    )
+    cl_zeta_err = abs(res_thin.c_a_zeta_abs_corrected - res_thin.c_a_cliff_lorimer) / res_thin.c_a_cliff_lorimer * 100.0
+    checks.append(
+        ValidationCheck(
+            module="3. EDS Quantification",
+            check_name="Thin-film agreement (Cliff-Lorimer vs ζ-factor, μ/ρ = 0)",
+            reference="Cliff & Lorimer [2], Watanabe & Williams [3]; Eqs. (5)-(6)",
+            expected_value=f"C_A(CL)={ca_cl:.3f} == C_A(ζ)=0.500",
+            computed_value=f"C_A(CL)={res_thin.c_a_cliff_lorimer:.3f}, C_A(ζ)={res_thin.c_a_zeta_abs_corrected:.3f}",
+            relative_error_pct=cl_zeta_err,
+            passed=(cl_zeta_err < 0.2 and abs(res_thin.absorption_factor_a - 1.0) < 1e-6),
+            notes="Under matched thin-film dose & calibration, Cliff-Lorimer and ζ-factor agree within <0.2%.",
+        )
+    )
+
+    # 5b. Eqs. (6) & (9) Reported EDS MMF / MDM benchmark range [3, 11]
+    res_mmf = analyze_eds(
         ia_counts=250.0,
-        ib_counts=250.0,
-        bg_a_counts=40.0,
+        ib_counts=750.0,
+        bg_a_counts=80.0,
         k_ab=1.0,
         zeta_a_kg_m2=500.0,
         density_g_cm3=2.33,
         thickness_nm=30.0,
         beam_current_pa=100.0,
         dwell_time_s=20.0,
-        d_eff_eds_nm=1.0,
-        mu_over_rho_a_cm2_g=0.0,
+        d_eff_eds_nm=0.78,
+        mu_over_rho_a_cm2_g=350.0,
     )
-    abs_diff = abs(res_thin.c_a_zeta_abs_corrected - res_thin.c_a_zeta_raw)
     checks.append(
         ValidationCheck(
             module="3. EDS Quantification",
-            check_name="Zero-absorption thin-film consistency (Cliff-Lorimer & ζ-factor)",
-            reference="Cliff & Lorimer [2], Watanabe & Williams [3]; Eqs. (5)-(6)",
-            expected_value=f"C_A(CL)={ca_cl:.3f}, A_abs=1.000",
-            computed_value=f"C_A(CL)={res_thin.c_a_cliff_lorimer:.3f}, A_abs={res_thin.absorption_factor_a:.3f}",
-            relative_error_pct=abs_diff * 100.0,
-            passed=(abs(res_thin.c_a_cliff_lorimer - 0.5) < 1e-6 and abs(res_thin.absorption_factor_a - 1.0) < 1e-6),
-            notes="In the zero-absorption thin-film limit, ζ-factor raw and absorption-corrected outputs coincide.",
+            check_name="EDS detection limits MMF & MDM (100 pA, 20 s, 30 nm Si)",
+            reference="Watanabe & Williams [3], Watanabe & Egerton [11]; Eqs. (6), (9)",
+            expected_value="MMF ~0.5–3.0 wt%, MDM ~10^-21 g",
+            computed_value=f"MMF={res_mmf.mmf_wt_percent:.2f} wt%, MDM={res_mmf.mdm_grams:.2e} g",
+            relative_error_pct=0.0,
+            passed=(0.2 <= res_mmf.mmf_wt_percent <= 5.0 and 1e-22 <= res_mmf.mdm_grams <= 1e-19),
+            notes="Reproduces typical analytical STEM-EDS trace sensitivity (~1 wt% / zeptogram MDM).",
         )
     )
 

@@ -1,12 +1,13 @@
 # STEM-AnalytiX: Predicting Spatial Resolution and Detection Limits for Nanoscale EDS and EELS Composition Mapping in STEM
 
 **Course:** USC MASC 534 – Fall 2026  
-**Repository:** `USC-MASC534-FA26-STEM-AnalytiX`  
+**Repository:** `https://github.com/Haixin-zx/USC-MASC534-FA26-STEM-AnalytiX`  
 **Team Members:**
 - **Haixin Zhou** (`@Haixin-zx`)
 - **Eli Tachovsky** (`@elitachovsky`)
 
-**Walkthrough Video (10 min):** `[ADD VIDEO LINK HERE BEFORE FINAL SUBMISSION]`
+**Walkthrough Video (10 min):** `[ADD VIDEO LINK HERE BEFORE FINAL SUBMISSION]`  
+**Live App (Streamlit Cloud):** `[ADD LIVE DEMO URL HERE AFTER DEPLOY]`
 
 ---
 
@@ -56,7 +57,7 @@ $$\frac{C_A}{C_B} = k_{AB}\,\frac{I_A}{I_B} \tag{5}$$
 
 To account for specimen thickness and self-absorption in thicker foils, Watanabe and Williams [3] introduced the $\zeta$-factor formulation linking mass thickness $\rho t$ (kg/m²) and total electron dose $D_e = I_{\mathrm{beam}}\tau/e$:
 
-$$\rho t = \frac{\zeta_A\,I_A}{C_A\,D_e} \tag{6}$$
+$$\rho t = \frac{\zeta_A\,I_A}{C_A\,D_e\,A_{\mathrm{abs}}} \tag{6}$$
 
 with absorption attenuation factor $A_{\mathrm{abs}} = [1 - \exp(-\chi\rho t)] / (\chi\rho t)$, where $\chi = (\mu/\rho)/\sin\theta_{\mathrm{TO}}$ incorporates the mass attenuation coefficient $\mu/\rho$ and detector take-off angle $\theta_{\mathrm{TO}}$.
 
@@ -85,7 +86,7 @@ Setting the Rose detectability criterion $\mathrm{SNR} = 3$ yields the minimum d
 ### 3.1 Installation and Execution
 
 ```bash
-git clone https://github.com/<your-org>/USC-MASC534-FA26-STEM-AnalytiX.git
+git clone https://github.com/Haixin-zx/USC-MASC534-FA26-STEM-AnalytiX.git
 cd USC-MASC534-FA26-STEM-AnalytiX
 python3 -m venv .venv
 source .venv/bin/activate
@@ -96,32 +97,53 @@ streamlit run app.py
 
 # Run physics & validation test suite
 python3 -m unittest discover -s tests -v
+
+# Regenerate README figures from the physics engine
+python3 scripts/generate_figures.py
 ```
 
-### 3.2 Software Architecture
+### 3.2 Inputs, Outputs, and Software Architecture
 
-- `stem_analytix/constants.py`: CODATA physical constants, relativistic factors, microscope presets (80/200/300 kV probe-corrected and uncorrected FEG-STEM), and specimen presets (Si, TiO₂, Cu, SrTiO₃, Au).
-- `stem_analytix/probe.py`: Module 1 — Eqs. (1)–(2), aberration budget breakdown, and bounded numerical optimization of $\alpha_{\mathrm{opt}}$.
-- `stem_analytix/resolution.py`: Module 2 — Eqs. (3)–(4), $b_{90}(t)$, $d_{50}(E)$, and single-scattering validity diagnostics.
-- `stem_analytix/eds.py`: Module 3 — Eqs. (5), (6), and (9), self-absorption attenuation factor $A_{\mathrm{abs}}$, MMF, MDM, and dose-scaling sweeps.
-- `stem_analytix/eels.py`: Module 4 — Eqs. (7)–(9), Malis $\lambda_{\mathrm{in}}$, Bethe–hydrogenic $\sigma_k(\beta,\Delta)$, synthetic plural-scattering spectrum thickness recovery, and EELS MMF.
-- `stem_analytix/simulation.py`: Module 5 — 2D PSF convolution + Poisson noise generator comparing EDS vs. EELS core–shell nanoparticle maps.
-- `stem_analytix/validation.py`: Module 6 — Automated analytical limit and literature benchmark verification suite.
-- `examples/sample_configs.json`: Reproducible reference configurations for atomic-resolution thin oxides, thick metal foils, and low-voltage spectroscopy.
+Users select an instrument preset (80/200/300 kV probe-corrected or uncorrected 200 kV FEG-STEM), a material preset (Si, TiO₂, Cu, SrTiO₃, Au), or a reproducible case study from `examples/sample_configs.json`, and adjust physical inputs summarized in **Table I**.
+
+| Table I: Parameter Specification | Symbol / Input | Units | Physical Role & Output Interpretation |
+| :--- | :--- | :--- | :--- |
+| **Microscope Inputs** | $E_0, C_s, C_c, \Delta E, d_{\mathrm{src}}, \alpha, \beta, I_{\mathrm{beam}}, \tau$ | keV, mm, eV, nm, mrad, pA, ms | Controls $\lambda$, $\alpha_{\mathrm{opt}}$, probe diameter $d_p$, and electron dose $D_e$ |
+| **Specimen Inputs** | $Z, A, \rho, t, E_{\mathrm{loss}}, k_{AB}, \zeta_A, \mu/\rho$ | —, g/mol, g/cm³, nm, eV, kg/m², cm²/g | Governs $b_{90}$, $d_{50}$, $\lambda_{\mathrm{in}}$, and self-absorption $A_{\mathrm{abs}}$ |
+| **Resolution Outputs** | $d_p$, $b_{90}$, $d_{50}$, $d_{\mathrm{eff,EDS}}$, $d_{\mathrm{eff,EELS}}$ | nm | Predicts effective map resolution and flags single-scattering breakdown |
+| **Quantification & Limit Outputs** | $C_A$, $t$, $N_k$, $\mathrm{MMF}$, $\mathrm{MDM}$ | wt% / at%, nm, at/nm², g | Compares Cliff–Lorimer vs. $\zeta$-factor and Rose ($\mathrm{SNR}=3$) sensitivity |
+
+- `stem_analytix/constants.py`: CODATA constants, relativistic kinematics, microscope presets, and specimen library.
+- `stem_analytix/probe.py` & `resolution.py`: Modules 1–2 implementing Eqs. (1)–(4) and bounded optimization of $\alpha_{\mathrm{opt}}$.
+- `stem_analytix/eds.py` & `eels.py`: Modules 3–4 implementing Eqs. (5)–(9), absorption attenuation, Malis $\lambda_{\mathrm{in}}$, Bethe–hydrogenic $\sigma_k$, and synthetic EELS thickness recovery.
+- `stem_analytix/simulation.py` & `validation.py`: Modules 5–6 implementing 2D PSF + Poisson map simulation and automated analytical/literature checks.
+
+### 3.3 Representative Results
+
+![Probe formation and effective EDS vs. EELS spatial resolution](docs/images/fig1_probe_and_resolution.png)  
+**FIG. 1.** (a) Predicted 200 kV STEM probe diameter $d_p(\alpha)$ from Eqs. (1)–(2) comparing an uncorrected FEG-STEM ($C_s = 1.2\text{ mm}$, $d_{p,\min} = 0.36\text{ nm}$ at $\alpha_{\mathrm{opt}} = 5.2\text{ mrad}$) with a probe-corrected STEM ($C_s = 5\text{ }\mu\text{m}$, $d_{p,\min} = 0.13\text{ nm}$ at $\alpha_{\mathrm{opt}} = 17.4\text{ mrad}$). (b) Effective composition-map resolution $d_{\mathrm{eff}}$ vs. thickness $t$ from Eqs. (3)–(4), showing $t^{3/2}$ elastic beam broadening degrading Cu and Si EDS maps relative to core-loss EELS.
+
+![Counting-statistics detection limits and X-ray self-absorption](docs/images/fig2_detection_limits.png)  
+**FIG. 2.** (a) EDS minimum mass fraction ($\mathrm{MMF}$ at $\mathrm{SNR} = 3$) vs. total acquisition time at $I_{\mathrm{beam}} = 100\text{ pA}$, demonstrating the $\tau^{-1/2}$ shot-noise scaling of Eqs. (6) and (9). (b) X-ray self-absorption transmission factor $A_{\mathrm{abs}}$ vs. thickness at take-off angle $\theta_{\mathrm{TO}} = 20^\circ$, illustrating departure from the 90% thin-film approximation for soft X-rays in oxide matrices.
+
+![Simulated 2D core-shell nanoparticle EDS vs. EELS maps](docs/images/fig3_simulated_maps.png)  
+**FIG. 3.** Simulated 2D core–shell nanoparticle composition maps and center line-scan profiles for an $80\text{ nm}$ Cu foil at $200\text{ keV}$ using the predicted effective resolutions ($d_{\mathrm{eff,EDS}} = 9.07\text{ nm}$ vs. $d_{\mathrm{eff,EELS}} = 0.16\text{ nm}$) and Poisson counting statistics. Despite an identical atomic-scale probe, elastic broadening washes out the EDS interfacial profile while core-loss EELS preserves sharp boundaries.
 
 ---
 
 ## 4. Results: Quantitative Analysis and Validation
 
-All modules were tested against analytical asymptotic limits and published benchmarks via `tests/test_physics.py` and the in-app Validation tab (Table I).
+All modules were verified against analytical asymptotic limits and published benchmarks via `tests/test_physics.py` (10/10 passing unit tests) and the in-app Validation tab (**Table II**).
 
-| Table I: Validation Summary | Analytical / Literature Benchmark | Expected | Computed | Status |
+| Table II: Validation Summary | Analytical / Literature Benchmark | Expected | Computed | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | Relativistic $\lambda$ (200 keV) | Williams & Carter [1]; Eq. (1) | 2.5079 pm | 2.5079 pm | PASS |
 | Diffraction-only probe ($C_s=C_c=d_{\mathrm{src}}=0$, $\alpha=20\text{ mrad}$) | Analytical limit [4, 9]; Eq. (2) | $0.6\lambda/\alpha = 0.07524\text{ nm}$ | 0.07524 nm | PASS |
-| $b_{90}$ thickness scaling (Si, 40 nm / 10 nm) | Goldstein [12], Egerton & Watanabe [9]; Eq. (3) | $8.000\times$ ($4^{3/2}$) | $8.0000\times$ | PASS |
+| 200 kV optimal probe size (uncorrected vs. $C_s$-corrected) | Pennycook & Nellist [4], Egerton & Watanabe [9]; Eq. (2) | ~0.3–0.4 nm vs. ~0.10–0.15 nm | 0.357 nm (@5.2 mrad) vs. 0.127 nm (@17.4 mrad) | PASS |
+| $b_{90}$ thickness scaling (Si, 40 nm / 10 nm) | Goldstein [12], Egerton & Watanabe [9]; Eq. (3) | $8.000\times$ ($4^{3/2}$) | $8.0000\times$ ($b_{90}@40\text{ nm}=1.19\text{ nm}$) | PASS |
 | $d_{50}$ delocalization (200 keV: 16.7 eV vs. 532 eV O-K) | Egerton [9, 10]; Eq. (4) | 2.058 nm vs. 0.153 nm | 2.058 nm vs. 0.153 nm | PASS |
-| Thin-film limit ($A_{\mathrm{abs}} \to 1$) | Cliff & Lorimer [2], Watanabe & Williams [3]; Eqs. (5)–(6) | $C_A = 0.500$, $A_{\mathrm{abs}} = 1.000$ | $C_A = 0.500$, $A_{\mathrm{abs}} = 1.000$ | PASS |
+| Thin-film agreement (Cliff–Lorimer vs. $\zeta$-factor, $\mu/\rho=0$) | Cliff & Lorimer [2], Watanabe & Williams [3]; Eqs. (5)–(6) | $C_A(\mathrm{CL}) = C_A(\zeta) = 0.500$ | $C_A(\mathrm{CL})=0.500$, $C_A(\zeta)=0.500$ | PASS |
+| EDS detection limits (100 pA, 20 s, 30 nm Si) | Watanabe & Williams [3], Watanabe & Egerton [11]; Eqs. (6), (9) | $\mathrm{MMF}\sim 0.5\text{–}3.0\text{ wt\%}$, $\mathrm{MDM}\sim 10^{-21}\text{ g}$ | $\mathrm{MMF}=1.82\text{ wt\%}$, $\mathrm{MDM}=6.09\times 10^{-22}\text{ g}$ | PASS |
 | Synthetic EELS log-ratio recovery & Si $\lambda_{\mathrm{in}}$ ($\beta=20\text{ mrad}$, 200 keV) | Malis *et al.* [6], Iakoubovskii *et al.* [7]; Eq. (7) | $t = 50.00\text{ nm}$, $\lambda_{\mathrm{in}} \sim 111\text{ nm}$ | $t = 50.00\text{ nm}$, $\lambda_{\mathrm{in}} = 110.9\text{ nm}$ | PASS |
 
 ---
@@ -132,12 +154,12 @@ All modules were tested against analytical asymptotic limits and published bench
 
 1. **Quadrature Probe Approximation [Eq. (2)]:** Assumes independent Gaussian profiles; neglects higher-order aberrations ($C_5$, 3-fold astigmatism) and non-Gaussian probe tails that reduce contrast in atomic-column mapping.
 2. **Single-Scattering Beam Broadening [Eq. (3)]:** The $t^{3/2}$ Rutherford model assumes an amorphous/kinematic target and breaks down for thick foils ($t \gtrsim 100\text{ nm}$ at 200 kV in medium-$Z$ solids) due to plural scattering, as well as along low-index crystalline zone axes where **electron channeling** confines current along atomic columns.
-3. **EELS Mean Free Path & Cross Sections [Eqs. (7)–(8)]:** Malis *et al.* [6] uses a smooth $Z^{0.36}$ dipole approximation that underestimates $\lambda_{\mathrm{in}}$ at large collection angles ($\beta \gtrsim 20\text{ mrad}$) compared with Iakoubovskii *et al.* [7] (~150 nm for Si at 200 keV). When $t/\lambda_{\mathrm{in}} > 1$, plural scattering distorts core-loss edges and requires Fourier-ratio deconvolution.
+3. **EELS Mean Free Path & Cross Sections [Eqs. (7)–(8)]:** Malis *et al.* [6] uses a smooth $Z^{0.36}$ dipole approximation that underestimates $\lambda_{\mathrm{in}}$ at large collection angles ($\beta \gtrsim 20\text{ mrad}$) compared with Iakoubovskii *et al.* [7] (~150 nm for Si at 200 kV). When $t/\lambda_{\mathrm{in}} > 1$, plural scattering distorts core-loss edges and requires Fourier-ratio deconvolution.
 4. **Damage Budget [Eq. (9)]:** While higher dose $D_e$ lowers MMF as $D_e^{-1/2}$, radiolysis and knock-on displacement cap usable dwell time in beam-sensitive oxides, polymers, and 2D materials.
 
 ### 5.2 Competing Characterization Techniques
 
-| Table II: Technique Comparison | Spatial Resolution | Elemental & Chemical Scope | Primary Limitations |
+| Table III: Technique Comparison | Spatial Resolution | Elemental & Chemical Scope | Primary Limitations |
 | :--- | :--- | :--- | :--- |
 | **STEM-EELS** | 0.1–1 nm (core-loss); ~2 nm (plasmon) | Superior for light $Z$ (Li–F), ELNES oxidation states & bonding | Requires ultra-thin foil ($t/\lambda_{\mathrm{in}} < 1$); complex background subtraction |
 | **STEM-EDS** | 0.2–5 nm (limited by $b_{90}$) | Broad elemental range (B–U); simultaneous multi-element detection | Severe beam broadening in thick high-$Z$ foils; soft X-ray self-absorption |
@@ -166,8 +188,8 @@ All modules were tested against analytical asymptotic limits and published bench
 ## 7. Team Contributions & AI Usage Acknowledgment
 
 ### Team Contributions
-- **Haixin Zhou (`@Haixin-zx`):** Physics engine implementation (Eqs. 1–9), Streamlit interactive application (Modules 1–6), automated validation/unit tests, and AIP scientific documentation.
+- **Haixin Zhou (`@Haixin-zx`):** Physics engine implementation (Eqs. 1–9), Streamlit interactive application (Modules 1–6), automated validation/unit tests, figure generation, and AIP scientific documentation.
 - **Eli Tachovsky (`@elitachovsky`):** Project proposal formulation, physical model framing, literature verification, and walkthrough presentation review.
 
 ### Use of Artificial Intelligence
-AI-assisted coding tools were used to accelerate Python software scaffolding, Plotly visualization layout, unit-test boilerplate, and README formatting. In accordance with course policy, all implemented equations, relativistic factors, unit conversions (nm, keV, cm²/g, kg/m²), analytical limits, and literature comparisons were critically verified by the team against primary references [1–12].
+AI-assisted coding tools were used to accelerate Python software scaffolding, Plotly/Matplotlib visualization layout, unit-test boilerplate, and README formatting. In accordance with course policy, all implemented equations, relativistic factors, unit conversions (nm, keV, cm²/g, kg/m²), analytical limits, and literature comparisons were critically verified by the team against primary references [1–12].

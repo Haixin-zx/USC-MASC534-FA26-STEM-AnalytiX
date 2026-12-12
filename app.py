@@ -6,7 +6,9 @@ USC MASC 534 - Materials Characterization (Fall 2026)
 
 from __future__ import annotations
 
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -128,6 +130,38 @@ def _apply_mat_preset() -> None:
     st.session_state["mu_rho"] = float(m.mass_abs_coeff_cm2_g)
 
 
+SAMPLE_CONFIGS_PATH = Path(__file__).parent / "examples" / "sample_configs.json"
+if SAMPLE_CONFIGS_PATH.exists():
+    SAMPLE_EXAMPLES = {
+        item["name"]: item for item in json.loads(SAMPLE_CONFIGS_PATH.read_text(encoding="utf-8")).get("examples", [])
+    }
+else:
+    SAMPLE_EXAMPLES = {}
+
+
+def _apply_case_study() -> None:
+    name = st.session_state.get("case_study_key", "Custom / Manual")
+    if name not in SAMPLE_EXAMPLES:
+        return
+    ex = SAMPLE_EXAMPLES[name]
+    mic = ex["microscope"]
+    spec = ex["specimen"]
+    if spec["material"] in MATERIAL_PRESETS:
+        st.session_state["mat_key"] = spec["material"]
+        _apply_mat_preset()
+    st.session_state["e0_kev"] = float(mic["e0_kev"])
+    st.session_state["cs_mm"] = float(mic["cs_mm"])
+    st.session_state["cc_mm"] = float(mic["cc_mm"])
+    st.session_state["delta_e_ev"] = float(mic["delta_e_ev"])
+    st.session_state["d_src_nm"] = float(mic["d_src_nm"])
+    st.session_state["alpha_mrad"] = float(mic["alpha_mrad"])
+    st.session_state["beta_mrad"] = float(mic["beta_mrad"])
+    st.session_state["beam_current_pa"] = float(mic["beam_current_pa"])
+    st.session_state["dwell_time_ms"] = float(mic["dwell_time_s"]) * 1e3
+    st.session_state["thickness_nm"] = float(spec["thickness_nm"])
+    st.session_state["eels_edge_ev"] = float(spec["eels_edge_ev"])
+
+
 if "scope_key" not in st.session_state:
     st.session_state["scope_key"] = list(MICROSCOPE_PRESETS.keys())[0]
     _apply_scope_preset()
@@ -140,6 +174,16 @@ if "mat_key" not in st.session_state:
     st.session_state["thickness_nm"] = 30.0
 
 with st.sidebar:
+    if SAMPLE_EXAMPLES:
+        st.header("0. Sample Case Studies")
+        st.selectbox(
+            "Load Reproducible Example",
+            ["Custom / Manual", *SAMPLE_EXAMPLES.keys()],
+            key="case_study_key",
+            on_change=_apply_case_study,
+        )
+        st.divider()
+
     st.header("1. Microscope Preset")
     scope_key = st.selectbox(
         "Instrument Configuration",
@@ -486,7 +530,11 @@ with tabs[3]:
             er1c1.metric("Relative Thickness t/λ_in", f"{eels_res.t_over_lambda:.3f}", f"λ_in = {eels_res.lambda_in_malis_nm:.1f} nm")
             er1c2.metric("Recovered Thickness t", f"{eels_res.thickness_nm:.1f} nm")
             er2c1, er2c2 = st.columns(2)
-            er2c1.metric("Areal Density N_k", f"{eels_res.areal_density_atoms_nm2:.2f} at/nm²", f"σ_k = {eels_res.sigma_k_cm2:.2e} cm²")
+            er2c1.metric(
+                "Areal Density N_k",
+                f"{eels_res.areal_density_atoms_nm2:.2f} at/nm²",
+                f"Est: {eels_res.atomic_fraction_est * 100:.2f} at% | σ_k = {eels_res.sigma_k_cm2:.2e} cm²",
+            )
             er2c2.metric("EELS MMF (SNR = 3)", f"{eels_res.mmf_at_percent:.3f} at%", f"SNR_obs = {eels_res.snr:.1f}")
 
             if eels_res.plural_scattering_warning:

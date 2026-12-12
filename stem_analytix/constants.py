@@ -200,7 +200,7 @@ MATERIAL_PRESETS: Dict[str, MaterialPreset] = {
         xray_energy_kev=1.81,
         k_factor_si=1.35,
         zeta_factor_kg_m2=520.0,
-        mass_abs_coeff_cm2_g=680.0,
+        mass_abs_coeff_cm2_g=2800.0,
         notes="Classic atomic-resolution perovskite oxide; significant soft X-ray absorption for Sr L / O K.",
     ),
     "Gold (Au)": MaterialPreset(

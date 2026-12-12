@@ -126,7 +126,7 @@ class TestPhysicsEngine(unittest.TestCase):
 
     def test_validation_suite_all_pass(self) -> None:
         checks = run_validation_suite()
-        self.assertGreaterEqual(len(checks), 6)
+        self.assertGreaterEqual(len(checks), 8)
         for c in checks:
             self.assertTrue(c.passed, msg=f"Validation failed: {c.check_name} ({c.notes})")
 
