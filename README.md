@@ -2,12 +2,13 @@
 
 **Course:** USC MASC 534 – Fall 2026  
 **Repository:** `https://github.com/Haixin-zx/USC-MASC534-FA26-STEM-AnalytiX`  
+**Live Public App:** https://usc-masc534-stem-analytix.streamlit.app  
+**Documentation Guides (EN / 中文):** [Bilingual User Manual](docs/USER_GUIDE_CN_EN.md) | [Verification & Walkthrough Guide](docs/WALKTHROUGH_AND_VERIFICATION_GUIDE_CN_EN.md)  
 **Team Members:**
 - **Haixin Zhou** (`@Haixin-zx`)
 - **Eli Tachovsky** (`@elitachovsky`)
 
-**Walkthrough Video (10 min):** `[ADD VIDEO LINK HERE BEFORE FINAL SUBMISSION]`  
-**Live App (Streamlit Cloud):** `[ADD LIVE DEMO URL HERE AFTER DEPLOY]`
+**Walkthrough Video (10 min):** `[ADD VIDEO LINK HERE BEFORE FINAL SUBMISSION]`
 
 ---
 
