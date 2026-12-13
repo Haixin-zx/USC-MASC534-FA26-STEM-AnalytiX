@@ -238,3 +238,6 @@ All modules were verified against analytical asymptotic limits and published ben
 
 - **Haixin Zhou (`@Haixin-zx`):**
 - **Eli Tachovsky (`@elitachovsky`):**
+
+### AI Usage Acknowledgment & Live Deployment
+ChatGPT was used solely for code debugging and troubleshooting the public Streamlit Community Cloud deployment ([https://usc-masc534-stem-analytix.streamlit.app](https://usc-masc534-stem-analytix.streamlit.app)). All physical principles, equations, units, numerical outputs, and primary literature citations were independently verified by the team.
