@@ -4,6 +4,7 @@
 **Repository:** `https://github.com/Haixin-zx/USC-MASC534-FA26-STEM-AnalytiX`  
 **Live Public App:** https://usc-masc534-stem-analytix.streamlit.app  
 **Team Members:**
+
 - **Haixin Zhou** (`@Haixin-zx`)
 - **Eli Tachovsky** (`@elitachovsky`)
 
@@ -13,51 +14,63 @@
 
 ## 1. Abstract / Overview
 
-Aberration-corrected scanning transmission electron microscopy (STEM) routinely forms sub-angstrom electron probes, yet the spatial resolution and chemical sensitivity of nanoscale composition maps acquired via energy-dispersive X-ray spectroscopy (EDS) and electron energy-loss spectroscopy (EELS) rarely match the geometric probe size [1, 2]. **STEM-AnalytiX** is an interactive Python/Streamlit computational tool that predicts probe formation, elastic beam broadening, inelastic scattering delocalization, quantitative elemental composition, and counting-statistics detection limits (minimum mass fraction, MMF, and minimum detectable mass, MDM) directly from microscope and specimen parameters. Designed for materials scientists and non-specialist experimentalists, the tool quantifies physical trade-offs—such as accelerating voltage, convergence semi-angle, specimen thickness, and electron dose budget—prior to microscope operation, and validates predictions against analytical limits and peer-reviewed literature benchmarks.
+Aberration-corrected scanning transmission electron microscopes (STEMs) are routinely capable of forming sub-Å electron probes. However, the resolution and composition sensitivity of maps obtained from nanoscale-energy-dispersive X-ray spectroscopy (EDS) and electron energy-loss spectroscopy (EELS) are rarely commensurate with the geometric size of the STEM electron probe [1, 2]. **STEM-AnalytiX** is an interactive Python/Streamlit based computational framework for predicting the expected probe formation, elastic beam broadening, inelastic scattering delocalisation, quantitative elemental composition, and minimum mass fraction (MMF) and minimum detectable mass (MDM) obtained through counting statistics directly from the microscope and specimen parameters. **STEM-AnalytiX** is aimed for materials scientists and non-specialist experimentalists as a tool for quantifying the physical trade-off involved (e.g. accelerating voltage, convergence semi-angle, specimen thickness and electron dose budget) in a STEM experiment before the microscope is even turned on, and confirm the predicted results within the framework of analytical studies and published benchmarks.
 
 ---
 
 ## 2. Introduction: Physical Background
 
-STEM-EDS measures characteristic X-rays emitted following inner-shell ionization, whereas STEM-EELS measures the energy lost by transmitted fast electrons. Because X-ray emission and forward-scattered electron energy loss respond differently to elastic scattering and Coulomb interaction range, EDS and EELS maps of the same nanostructure can exhibit markedly different spatial resolution and detection sensitivity [1, 2]. The governing physical model couples probe formation, specimen scattering, quantification, and counting statistics through Eqs. (1)–(9).
+STEM-EDS records the intensity of the characteristic X-rays emitted from the sample after being ionized in an inner shell. STEM-EELS records the energy lost by the fast electrons traveling through the sample. Since the X-ray emission intensity and the energy loss of the forward scattered electrons have different dependence upon the elastic scattering and the range of Coulomb force, the spatial resolution and detecting sensitivity of the EDS and EELS images are quite different for a nano-object [1, 2]. Equations (1) - (9) described the physics-based model in STEM for probe formation, sample scattering, and quantification and counting statistics.
 
 ### 2.1 Electron Wavelength and Probe Formation
 
-The relativistic de Broglie wavelength $\lambda$ (in m, converted to nm) of an electron accelerated across voltage $V = E_0/e$ is given by [3]:
+The relativistic de Broglie wavelength, $\lambda$ (in m), of an electron accelerated across voltage $V = E_0/e$ (in V, multiplied by $10^9$ to convert to nm), is given by [3]:
 
-$$\lambda = \frac{h}{\sqrt{2 m_0 e V \left(1 + \frac{eV}{2 m_0 c^2}\right)}} \tag{1}$$
+$$
+\lambda = \frac{h}{\sqrt{2 m_0 e V \left(1 + \frac{eV}{2 m_0 c^2}\right)}} \tag{1}
+$$
 
-where $h$ is Planck's constant, $m_0$ is the electron rest mass, $e$ is the elementary charge, and $c$ is the speed of light. Following Egerton and Watanabe [4], the effective STEM probe diameter $d_p$ (nm) combines aperture diffraction, spherical aberration ($C_s$), chromatic aberration ($C_c$), and finite source size ($d_{\mathrm{src}}$) in quadrature:
+where $h$ is the Planck constant, $m_0$ is the electron rest mass, $e$ is the elementary charge, and $c$ is the speed of light. According to Egerton and Watanabe [4], the effective STEM probe diameter, $d_p$ (nm), is composed of aperture diffraction, spherical aberration $C_s$, chromatic aberration $C_c$, and source size $d_{\mathrm{src}}$:
 
-$$d_p^2 \approx \left(\frac{0.6\,\lambda}{\alpha}\right)^2 + \left(C_s\,\alpha^3\right)^2 + \left(C_c\,\alpha\,\frac{\Delta E}{E_0}\right)^2 + d_{\mathrm{src}}^2 \tag{2}$$
+$$
+d_p^2 \approx \left(\frac{0.6\,\lambda}{\alpha}\right)^2 + \left(C_s\,\alpha^3\right)^2 + \left(C_c\,\alpha\,\frac{\Delta E}{E_0}\right)^2 + d_{\mathrm{src}}^2 \tag{2}
+$$
 
-where $\alpha$ is the probe convergence semi-angle (rad), $\Delta E$ is the gun energy spread (eV), and $E_0$ is the incident electron energy (eV). Minimizing $d_p(\alpha)$ yields the optimal convergence semi-angle $\alpha_{\mathrm{opt}}$ balancing diffraction ($\propto \alpha^{-1}$) against lens aberrations ($\propto \alpha^3, \alpha$). Experimentally, fifth-order aberration correction delivers over $500\times$ higher probe current than an uncorrected column at equal probe size [5], enabling 0.8–1.3 Å HAADF resolution at 60–200 kV [6] compared with ~0.22 nm FWHM on earlier uncorrected 100 kV dedicated STEM instruments [7] and ~0.4 nm practical EDS spatial resolution in probe-corrected columns [2].
+where $\alpha$ is the probe convergence semi-angle in radians, $\Delta E$ is the energy spread of the electron gun (eV), and $E_0$ is the incident electron energy (eV). The probe semi-angle which minimises $d_p$ can be obtained (called the optimal convergence semi-angle, $\alpha_{\mathrm{opt}}$) by considering that the probe size is determined by the combination of diffraction (which depends on $\alpha$ as $\alpha^{-1}$) and lens aberration (which depends on $\alpha$ as $\alpha^3$, $\alpha$). Using a fifth-order aberration corrector to reduce these aberrations has been shown to increase the current in the diffraction-limited probe size by more than 500-fold as compared to an uncorrected column [5]. This allows HAADF-STEM imaging of 0.8–1.3 Å resolution at an acceleration voltage of 60–200 kV [6] as compared to 0.22 nm FWHM using the prior state-of-the-art 100 kV dedicated scanning transmission electron microscope [7] and 0.4 nm spatial resolution in energy dispersive X-ray spectroscopy (EDS) using a probe corrector [2].
 
 ### 2.2 Elastic Beam Broadening in the Specimen
 
-As the probe traverses a foil of thickness $t$ (nm), atomic number $Z$, atomic weight $A$ (g/mol), and mass density $\rho$ (g/cm³), elastic Rutherford scattering widens the interaction cone. In the Goldstein single-scattering model for amorphous specimens [4, 8], the diameter enclosing 90% of the scattered beam current is:
+During the flight of the probe through a foil of thickness $t$ (nm), atomic number $Z$, atomic weight $A$ ($\mathrm{g\,mol}^{-1}$) and mass density $\rho$ ($\mathrm{g\,cm}^{-3}$), the interaction cone is enlarged by elastic Rutherford scattering. For amorphous specimens the diameter containing 90% of the scattered beam current, according to the single scattering model of Goldstein [4, 8], is given by:
 
-$$b_{90} = 0.20\,F_r\,\frac{Z}{E_0}\left(\frac{\rho}{A}\right)^{1/2} t^{3/2} \tag{3}$$
+$$
+b_{90} = 0.20\,F_r\,\frac{Z}{E_0}\left(\frac{\rho}{A}\right)^{1/2} t^{3/2} \tag{3}
+$$
 
-where $E_0$ is in keV, $b_{90}$ and $t$ are in nm, and $F_r = (1 + E_0/511)/(1 + E_0/1022)$ is the relativistic Rutherford kinematic factor. Because EDS collects X-rays emitted throughout the broadened cone, the effective EDS spatial resolution is approximated as $d_{\mathrm{eff,EDS}} = \sqrt{d_p^2 + b_{90}^2}$ (note that geometric probe convergence adds a $2\alpha t$ divergence contribution at the exit surface [9]).
+where $E_0$ is in keV, $b_{90}$ and $t$ are in nm, and $F_r=(1+E_0/511)/(1+E_0/1022)$ is the relativistic Rutherford kinematic factor [8]. Since the EDS signal is collected from X-rays generated anywhere within this broadened cone, the effective spatial resolution of EDS mapping may be reasonably approximated as $d_{\mathrm{eff,EDS}}=\sqrt{d_p^2+b_{90}^2}$ (geometric probe convergence also adds a $2\alpha t$ exit surface divergence contribution [9]).
 
 ### 2.3 Delocalization of Inelastic Scattering (EELS)
 
-On-axis EELS apertures reject high-angle elastically scattered electrons in thin specimens, making EELS far less sensitive to $b_{90}$, but inelastic Coulomb excitation remains quantum-mechanically delocalized over a median diameter $d_{50}$ [1, 4]:
+Use of apertures to collect on-axis EELS are subject to low sensitivity to $b_{90}$ because the high-angle elastically scattered electrons are rejected in thin samples. On the other hand, the inelastic Coulomb scattering excitation is quantum-mechanical delocalized over a $50\%$ median delocalization diameter $d_{50}$ [1, 4].
 
-$$d_{50} \approx \frac{C(E_0)}{E^{3/4}} \tag{4}$$
+$$
+d_{50} \approx \frac{C(E_0)}{E^{3/4}} \tag{4}
+$$
 
-where $E$ is the energy loss (eV) and $C \approx 17\text{ nm}\cdot\text{eV}^{3/4}$ at $E_0 = 200\text{ keV}$ (scaled across voltages via $0.5\lambda / \theta_E^{3/4}$ [1]). While $d_{50}$ measures the 50%-excitation range and FWHM can differ by up to a factor of 5 [10], low-loss scattering below 50 eV exhibits an exponentially attenuated Lorentzian point-spread function with $1/r^2$ tails extending well beyond atomic dimensions [11, 12]. In contrast, core-loss excitations above 100–200 eV remain tightly localized—for example, $d_{50} \approx 0.06\text{ nm}$ for the O $K$ edge at 200 keV [9]—allowing probe-limited mapping $d_{\mathrm{eff,EELS}} = \sqrt{d_p^2 + d_{50}^2}$ [7].
+where $E$ is the energy loss (eV) and for $E_0 = 200\text{ keV}$, $C$ is approximately $17\text{ nm}\cdot\text{eV}^{3/4}$. The value of $C$ is scaled for other incident beam voltages as $0.5\lambda / \theta_E^{3/4}$ [1]. While the 50%-excitation range, $d_{50}$, and the FWHM can differ by factors of up to 5 [10], the contribution to low-loss EELS from scattering at energy losses below 50 eV is a Lorentzian with exponential attenuation that has a point spread function with $1/r^2$ tail that extends far beyond the dimensions of the atoms [11, 12]. On the other hand, core loss excitations above 100–200 eV can be well localized, e.g. $d_{50} = 0.06\text{ nm}$ for the O $K$ edge loss in 200 keV EELS [9]. Thus, EELS provides a probe limited mapping $d_{\mathrm{eff,EELS}} = \sqrt{d_p^2 + d_{50}^2}$ [7].
 
 ### 2.4 EDS Quantification
 
-In the thin-film limit where X-ray self-absorption and fluorescence are negligible, the Cliff–Lorimer ratio method [13] relates weight fractions $C_A, C_B$ to net characteristic peak counts $I_A, I_B$:
+In the special case where X-ray absorption by the sample matrix is negligible (where the sample has very low thickness relative to the X-ray absorption depth), the ratio of net counts in characteristic X-ray peaks is given by the Cliff-Lorimer ratio method [13]:
 
-$$\frac{C_A}{C_B} = k_{AB}\,\frac{I_A}{I_B} \tag{5}$$
+$$
+\frac{C_A}{C_B} = k_{AB}\,\frac{I_A}{I_B} \tag{5}
+$$
 
-Because X-ray self-absorption is one of the most severe quantification errors even in thin foils—and obtaining independent local thickness and density at every pixel adds experimental error [2]—Watanabe and Williams [14] formulated the $\zeta$-factor method using pure-element standards to determine composition and mass thickness $\rho t$ (kg/m²) concurrently from the total incident electron dose $D_e = I_{\mathrm{beam}}\tau/e$:
+Due to the fact that the self-absorption of x-rays leads to the one of the largest systematical errors of quantification even for thin foils (and moreover, simultaneous determination of local thickness and density at each pixel requires some experimental errors, see [2]) Watanabe and Williams in [14] introduced zeta-factor method of determination of composition and mass thickness ($\rho t$ in $\mathrm{kg\,m}^{-2}$) of material simultaneously using pure elements as standard samples for calibrating total electron dose ($D_e = I_{\mathrm{beam}}\tau/e$) incoming into electron probe of x-ray microanalysis ($D_e$ — total charged particles used for x-ray generation, see formula (6)):
 
-$$\rho t = \frac{\zeta_A\,I_A}{C_A\,D_e\,A_{\mathrm{abs}}} \tag{6}$$
+$$
+\rho t = \frac{\zeta_A\,I_A}{C_A\,D_e\,A_{\mathrm{abs}}} \tag{6}
+$$
 
 with self-absorption transmission factor $A_{\mathrm{abs}} = [1 - \exp(-\chi\rho t)] / (\chi\rho t)$, where $\chi = (\mu/\rho)/\sin\theta_{\mathrm{TO}}$ incorporates the mass absorption coefficient $\mu/\rho$ and detector take-off angle $\theta_{\mathrm{TO}}$ [2, 14].
 
@@ -65,21 +78,27 @@ with self-absorption transmission factor $A_{\mathrm{abs}} = [1 - \exp(-\chi\rho
 
 Specimen thickness $t$ is estimated from the log-ratio of total spectrum intensity $I_t$ to zero-loss peak intensity $I_0$ [15, 16]:
 
-$$\frac{t}{\lambda_{\mathrm{in}}} = \ln\left(\frac{I_t}{I_0}\right) \tag{7}$$
+$$
+\frac{t}{\lambda_{\mathrm{in}}} = \ln\left(\frac{I_t}{I_0}\right) \tag{7}
+$$
 
-where the inelastic mean free path $\lambda_{\mathrm{in}}$ is evaluated via the Malis *et al.* [15] dipole parameterization ($\pm 20\%$ accuracy across 11 materials) or user-supplied Iakoubovskii *et al.* [16, 17] measurements, which reveal atomic-number oscillations tied to outer $d$-shell occupancy, a mass-density scaling $\lambda_{\mathrm{in}} \propto \rho^{-0.3}$, and strong collection-angle ($\beta$) dependence. Elemental areal density $N_k$ (atoms/nm²) follows from the background-subtracted core-loss intensity $I_k(\beta,\Delta)$, low-loss intensity $I_l(\beta,\Delta)$, and partial ionization cross section $\sigma_k(\beta,\Delta)$ [18]:
+where the inelastic mean free path $\lambda_{\mathrm{in}}$ is either calculated based on the dipole-parameterization as formulated by Malis *et al.* [15] with an accuracy of $\pm 20\%$ for 11 materials or based on available measurement data as reported by Iakoubovskii *et al.* [16, 17]. The latter demonstrates significant oscillations of $\lambda_{\mathrm{in}}$ with atomic number due to the occupation of outer $d$-shell orbitals, a correlation with the mass-density $\rho$ ($\lambda_{\mathrm{in}}\propto \rho^{-0.3}$) and a strong dependence on the collection angle $\beta$. The areal density $N_k$ of elements $k$ ($\mathrm{atoms/nm}^2$) can be then derived from the core-loss intensity $I_k(\beta,\Delta)$, the low-loss intensity $I_l(\beta,\Delta)$ and the partial ionization cross section $\sigma_k(\beta,\Delta)$ [18] as
 
-$$N_k = \frac{I_k(\beta,\Delta)}{I_l(\beta,\Delta)\,\sigma_k(\beta,\Delta)} \tag{8}$$
+$$
+N_k = \frac{I_k(\beta,\Delta)}{I_l(\beta,\Delta)\,\sigma_k(\beta,\Delta)} \tag{8}
+$$
 
-Hydrogenic and Hartree–Slater partial cross-sections agree within ~10% for Ca–Co $L_{2,3}$ edges but diverge by up to 50% for Al–S and Ni–Zn, while experimental $k$-factors achieve ~5–10 rel% accuracy for windows below ~50 eV where near-edge fine structure (ELNES) complicates theory [19]; relativistic Dirac generalized oscillator strengths add ~5% corrections at 300 keV [20].
+At the $L_{2,3}$ edges of Ca–Co, the hydrogenic and Hartree-Slater partial cross sections agree within 10%, but differ by up to 50% at the Al–S and Ni–Zn edges. Experimental $k$-factors reach 5–10 rel% accuracy for energies less than about 50 eV, where the near-edge fine structure (ELNES) makes theoretical calculations difficult [19]. Relativistic corrections to the Dirac generalized oscillator strengths increase the cross sections by about 5% at an electron energy of 300 keV [20].
 
 ### 2.6 Counting Statistics and Detection Limits
 
-For net signal counts $S$ over background counts $B$ with background-extrapolation uncertainty factor $h$ ($h \approx 1$ for linear/local EDS background; $h \approx 2\text{–}3$ for power-law EELS extrapolation) [18]:
+If $S$ is the net number of counts and $B$ the background counts [18], with an uncertainty factor in the background extrapolation of $h$ ($h \approx 1$ for linear/local EDS background model, $h \approx 2\text{–}3$ for power law EELS background model):
 
-$$\mathrm{SNR} = \frac{S}{\sqrt{S + hB}} \tag{9}$$
+$$
+\mathrm{SNR} = \frac{S}{\sqrt{S + hB}} \tag{9}
+$$
 
-Setting the Rose detectability criterion ($\mathrm{SNR} = 3$) [21, 22] yields $S_{\min} = \frac{1}{2}\left(9 + \sqrt{81 + 36hB}\right)$, from which the **MMF** and **MDM** ($M_{\min} = \mathrm{MMF} \cdot \rho\,\pi(d_{\mathrm{eff}}/2)^2 t$) follow directly [14, 21]. Because signal scales linearly with $D_e$ while shot noise scales as $\sqrt{S + hB}$, $\mathrm{SNR}$ improves as $D_e^{1/2}$ ($\mathrm{MMF} \propto \tau^{-1/2}$), enabling single Ni atom EDS detection ($\mathrm{SNR} \sim 3$) at 0.1 nA and 1 s in a 0.3 nm probe [21]. For conventional edges (<3 keV), EELS MMFs rival or exceed EDS—reaching ~$10\times$ higher sensitivity for $Z \le 10$ and ~$10^{-4}$ atomic fraction via reference-spectra MLS fitting—whereas at high energy losses (e.g., Au $L$), EDS achieves superior MMF (0.6–0.8 at% over 100 s) [22, 23].
+From the Rose detectability criterion ($\mathrm{SNR} = 3$) [21, 22], the MMF and MDM can be immediately evaluated [14, 21], where the minimal detectable signal is obtained as $S_{\min} = \frac{1}{2}\left(9 + \sqrt{81 + 36hB}\right)$ and $M_{\mathrm{min}} = \mathrm{MMF} \cdot \rho\,\pi\,(d_{\mathrm{eff}} / 2)^{2} t$. Since the signal level is proportional to $D_{e}$ while the shot noise is proportional to the square root of signal level plus background, the resulting SNR increases with square root of $D_{e}$ (or $\mathrm{MMF} \propto \tau^{-1/2}$) [21], enabling single Ni atom detection by EDS with $\mathrm{SNR} \simeq 3$ [21] at a current of 0.1 nA for a 1 s exposure in a 0.3 nm probe. For conventional low energy losses (below 3 keV) the MMF in EELS is comparable or even larger than in EDS. Even down to an atomic fraction of $10^{-4}$, the spectral features of interest can be retrieved with high significance by the MLS fitting [23, 24] to reference spectra. Conversely, for high energy losses such as Au $L$, the signal level is much lower so that EDS exhibits a much better MMF (0.6–0.8 at% over a 100 s exposure) [22, 23].
 
 ---
 
@@ -106,7 +125,7 @@ python3 scripts/generate_figures.py
 
 ### 3.2 Inputs, Outputs, and Software Architecture
 
-Users select an instrument preset (80/200/300 kV probe-corrected or uncorrected 200 kV FEG-STEM), a material preset (Si, TiO₂, Cu, SrTiO₃, Au), or a reproducible case study from `examples/sample_configs.json`, and adjust physical inputs summarized in **Table I**.
+The user can select an instrument configuration (80/200/300 kV probe-corrected and uncorrected 200 kV FEG-STEM), a material configuration (Si, $\mathrm{TiO}_2$, Cu, $\mathrm{SrTiO}_3$, and Au), or a representative case study configuration from the `examples/sample_configs.json` file and set the corresponding physical inputs which are summarized in **Table I**.
 
 | Table I: Parameter Specification | Symbol / Input | Units | Physical Role & Output Interpretation |
 | :--- | :--- | :--- | :--- |
@@ -123,13 +142,13 @@ Users select an instrument preset (80/200/300 kV probe-corrected or uncorrected 
 ### 3.3 Representative Results
 
 ![Probe formation and effective EDS vs. EELS spatial resolution](docs/images/fig1_probe_and_resolution.png)  
-**FIG. 1.** (a) Predicted 200 kV STEM probe diameter $d_p(\alpha)$ from Eqs. (1)–(2) comparing an uncorrected FEG-STEM ($C_s = 1.2\text{ mm}$, $d_{p,\min} = 0.36\text{ nm}$ at $\alpha_{\mathrm{opt}} = 5.2\text{ mrad}$) with a probe-corrected STEM ($C_s = 5\text{ }\mu\text{m}$, $d_{p,\min} = 0.13\text{ nm}$ at $\alpha_{\mathrm{opt}} = 17.4\text{ mrad}$). (b) Effective composition-map resolution $d_{\mathrm{eff}}$ vs. thickness $t$ from Eqs. (3)–(4), showing $t^{3/2}$ elastic beam broadening degrading Cu and Si EDS maps relative to core-loss EELS.
+**FIG. 1. (a)** The probe diameter $d_{p}(\alpha)$ for a 200 kV STEM computed from Eqs. (1)–(2) for an uncorrected (left) and probe-corrected STEM (right), with minimal spot sizes $d_{p,\mathrm{min}} = 0.36\text{ nm}$ and $0.13\text{ nm}$ at the optimal convergence angles $\alpha_{\mathrm{opt}} = 5.2\text{ mrad}$ and $17.4\text{ mrad}$, respectively. **(b)** The effective composition mapping resolution $d_{\mathrm{eff}}$ as a function of specimen thickness $t$ computed from Eqs. (3)–(4); $t^{3/2}$ elastic beam broadening limits the chemical resolution obtained from EDS maps of Cu and Si compared to the core-loss EELS maps.
 
 ![Counting-statistics detection limits and X-ray self-absorption](docs/images/fig2_detection_limits.png)  
-**FIG. 2.** (a) EDS minimum mass fraction ($\mathrm{MMF}$ at $\mathrm{SNR} = 3$) vs. total acquisition time at $I_{\mathrm{beam}} = 100\text{ pA}$, demonstrating the $\tau^{-1/2}$ shot-noise scaling of Eqs. (6) and (9). (b) X-ray self-absorption transmission factor $A_{\mathrm{abs}}$ vs. thickness at take-off angle $\theta_{\mathrm{TO}} = 20^\circ$, illustrating departure from the 90% thin-film approximation for soft X-rays in oxide matrices.
+**FIG. 2. (a)** Minimum mass fraction ($\mathrm{MMF}$ at $\mathrm{SNR}=3$) as a function of total acquisition time at $I_{\mathrm{beam}}=100\text{ pA}$, consistent with the predicted $\tau^{-1/2}$ shot-noise scaling of Eqs. (6) and (9). **(b)** X-ray self-absorption transmission factor, $A_{\mathrm{abs}}$, as a function of thickness for a take-off angle, $\theta_{\mathrm{TO}}=20^{\circ}$. Deviations from the 90% thin-film approximation are shown for oxide matrix material and soft X-rays.
 
 ![Simulated 2D core-shell nanoparticle EDS vs. EELS maps](docs/images/fig3_simulated_maps.png)  
-**FIG. 3.** Simulated 2D core–shell nanoparticle composition maps and center line-scan profiles for an $80\text{ nm}$ Cu foil at $200\text{ keV}$ using the predicted effective resolutions ($d_{\mathrm{eff,EDS}} = 9.07\text{ nm}$ vs. $d_{\mathrm{eff,EELS}} = 0.16\text{ nm}$) and Poisson counting statistics. Despite an identical atomic-scale probe, elastic broadening washes out the EDS interfacial profile while core-loss EELS preserves sharp boundaries.
+**FIG. 3.** Simulated 2D composition images and center line scans for an 80 nm Cu foil, at 200 keV, using the predicted EDS and EELS effective resolutions ($d_{\mathrm{eff,EDS}} = 9.07\text{ nm}$ vs. $d_{\mathrm{eff,EELS}} = 0.16\text{ nm}$), respectively, assuming Poisson counting statistics. The interfacial composition profile is convoluted in EDS owing to the greater elastic scattering, in contrast with core-loss EELS.
 
 ---
 
@@ -154,10 +173,10 @@ All modules were verified against analytical asymptotic limits and published ben
 
 ### 5.1 Model Assumptions and Breakdown Regimes
 
-1. **Quadrature Probe Approximation [Eq. (2)]:** Assumes independent Gaussian profiles; neglects higher-order aberrations ($C_5$, 3-fold astigmatism) and non-Gaussian probe tails that reduce contrast in atomic-column mapping.
-2. **Elastic Channeling vs. Kinematic Broadening [Eq. (3)]:** The $t^{3/2}$ Goldstein model assumes kinematic single scattering in an amorphous target and neglects convergence-angle spreading [25]. Along low-index crystalline zone axes, **electron channeling** induces oscillatory depth-dependent intensity variations: multislice beam diameters grow approximately linearly with thickness rather than as $t^{3/2}$, keeping 59% intensity confined along atomic columns up to ~70 nm [2], while antisymmetric orbital excitation can distort apparent Si dumbbell spacing ($1.28 \pm 0.09\text{ Å}$ vs. true $0.78\text{ Å}$) [26] and cause $\ge 2\times$ overestimation of Al in ~1.5 nm GaN/AlGaN quantum wells unless calibrated $\zeta$-factors with multilayer absorption correction ($\pm 0.25\text{ at\%}$) are applied [27].
-3. **Plural Scattering & Thick-Foil Absorption [Eqs. (6)–(8)]:** Quantitative STEM generally requires $t/\lambda_{\mathrm{in}} < 0.2\text{–}0.5$ [28]. Above $t/\lambda_{\mathrm{in}} \sim 1$, plural inelastic scattering degrades collection efficiency and distorts core-loss edges [16, 29], requiring Fourier-log/ratio deconvolution, while uncompensated X-ray self-absorption in thick low-$Z$ or porous foils can introduce errors up to 10 at%.
-4. **Dose-Limited Resolution & Beam Damage [Eq. (9)]:** While Eq. (9) predicts monotonically improving $\mathrm{MMF} \propto D_e^{-1/2}$ with higher dose, **knock-on displacement** (dominant in conductors), **radiolysis**, and **electrostatic charging** (dominant in insulators) impose a hard ceiling on usable fluence [29, 30]. Low-voltage STEM (10–60 kV) suppresses knock-on displacement for single-atom EDS/EELS [21], and sparse/spot-scan strategies mitigate radical-mediated radiolytic diffusion [31, 32].
+1. **Equation 2 Quadrature Probe Approximation:** Under this model the intensity (signal) from the two sample columns is taken to be independent Gaussian functions, i.e. higher order aberrations (e.g. $C_5$, 3-fold astigmatism) and non-Gaussian aspects of the probe tails are neglected, which reduce contrast of the atomic column mapping.
+2. **Equation 3 Elastic Channeling vs. Kinematic Scattering Beam Broadening:** The signal reduction with thickness described by Goldstein $t^{3/2}$ law, assuming in its derivation an amorphous sample, is applicable only for kinematic single scattering processes, and not when the convergence angle of the beam is finite [25]. For low index zone axes in crystalline materials, the electron beam experiences electron channeling effects resulting in oscillating intensity behavior with thickness. While the FWHM diameter of the beam can be described by multislice simulations as being only linear with increasing thickness instead of $t^{3/2}$, the intensity confined to the atomic columns remains at 59% intensity even for 70 nm thickness [2]. Electron channeling effects can also distort the apparent position of the Si dumbbells in silicon [26] ($1.28 \pm 0.09$ Å instead of $0.78$ Å), or increase the apparent concentration of Al in 1.5 nm GaN/AlGaN quantum wells by a factor of two or more, unless a thickness-dependent correction factor ($\zeta$ factor) to the EDS peak intensities is applied, taking multi-layer absorption effects into account [27].
+3. **Plasmon Scattering and X-Ray Absorption in Thick Samples:** Precise quantitative measurements in STEM generally require sample thicknesses to be limited to $t/\lambda_{\mathrm{in}} < 0.2\text{–}0.5$, i.e. the so-called thin foil approximation [28]. At $t/\lambda_{\mathrm{in}} > 1$ plural inelastic scattering effects influence the collection efficiency and the shape of the EELS/EDS edge [16, 29], and require Fourier-log (ratio) deconvolution techniques [17, 28]. Uncorrected X-ray self-absorption in thick low-$Z$ samples or samples with large pores causes concentration errors of up to 10 at% [27].
+4. **Radiation Effects on Sample:** While Equation 9 predicts the minimum detectable mass fraction to improve at higher dose ($\mathrm{MMF} \propto D_e^{-1/2}$), radiation damage effects such as knock-on displacement (for conductors), radiolysis (due to ionization) and electrostatic charging (for insulators) set a limit to the usable electron fluence on the sample [29, 30]. Low voltage STEM (10–60 kV) is emerging as a tool for single atom mapping using EDS and EELS with a reduced knock-on displacement effect [21], and special beam scanning (sparse/spot-scan) schemes reduce radiolytic diffusion effects [31, 32].
 
 ### 5.2 Competing Characterization Techniques
 
@@ -216,5 +235,6 @@ All modules were verified against analytical asymptotic limits and published ben
 ## 7. Team Contributions & AI Usage Acknowledgment
 
 ### Team Contributions
+
 - **Haixin Zhou (`@Haixin-zx`):**
 - **Eli Tachovsky (`@elitachovsky`):**
