@@ -191,5 +191,4 @@ All modules were verified against analytical asymptotic limits and published ben
 - **Haixin Zhou (`@Haixin-zx`):** Physics engine implementation (Eqs. 1–9), Streamlit interactive application (Modules 1–6), automated validation/unit tests, figure generation, and AIP scientific documentation.
 - **Eli Tachovsky (`@elitachovsky`):** Project proposal formulation, physical model framing, literature verification, and walkthrough presentation review.
 
-### Use of Artificial Intelligence
-AI-assisted coding tools were used to accelerate Python software scaffolding, Plotly/Matplotlib visualization layout, unit-test boilerplate, and README formatting. In accordance with course policy, all implemented equations, relativistic factors, unit conversions (nm, keV, cm²/g, kg/m²), analytical limits, and literature comparisons were critically verified by the team against primary references [1–12].
+
